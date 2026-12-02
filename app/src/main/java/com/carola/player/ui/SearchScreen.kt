@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -66,6 +69,8 @@ fun SearchScreen(vm: MainViewModel, onPlayed: () -> Unit, onOpenFolder: (File) -
     val artists by vm.artists.collectAsStateWithLifecycle()
     var selectedAlbum by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedArtist by rememberSaveable { mutableStateOf<String?>(null) }
+    val resultsState = rememberLazyListState()
+    val artistGrid = rememberSaveable(selectedArtist, saver = LazyGridState.Saver) { LazyGridState() }
 
     val album = selectedAlbum?.let { k -> albums.find { it.key == k } }
     val artist = selectedArtist?.let { n -> artists.find { it.name == n } }
@@ -89,7 +94,7 @@ fun SearchScreen(vm: MainViewModel, onPlayed: () -> Unit, onOpenFolder: (File) -
                     }
                 }
                 HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-                AlbumGrid(artist.albums, onLongClick = vm::openAlbumMenu) { selectedAlbum = it.key }
+                AlbumGrid(artist.albums, artistGrid, onLongClick = vm::openAlbumMenu) { selectedAlbum = it.key }
             }
         }
         else -> Column(Modifier.fillMaxSize()) {
@@ -104,7 +109,7 @@ fun SearchScreen(vm: MainViewModel, onPlayed: () -> Unit, onOpenFolder: (File) -
                     "No encontré nada con \"$query\". Recuerda que solo se busca en la música escaneada.",
                 )
                 else -> Results(
-                    vm, results,
+                    vm, results, resultsState,
                     onAlbum = { selectedAlbum = it.key },
                     onArtist = { selectedArtist = it },
                     onFolder = onOpenFolder,
@@ -153,13 +158,14 @@ private fun SearchBox(query: String, onChange: (String) -> Unit) {
 private fun Results(
     vm: MainViewModel,
     r: SearchResults,
+    listState: LazyListState,
     onAlbum: (Album) -> Unit,
     onArtist: (String) -> Unit,
     onFolder: (File) -> Unit,
     onPlayed: () -> Unit,
 ) {
     val pb by vm.playback.collectAsStateWithLifecycle()
-    LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+    LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 16.dp)) {
         if (r.artists.isNotEmpty()) {
             item(key = "h-ar") { Section("Artistas") }
             item(key = "artists") {

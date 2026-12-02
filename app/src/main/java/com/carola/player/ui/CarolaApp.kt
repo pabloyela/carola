@@ -40,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -64,6 +65,7 @@ fun CarolaApp(vm: MainViewModel) {
     val pb by vm.playback.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
     val big by vm.bigPlayer.collectAsStateWithLifecycle()
+    val tabStates = rememberSaveableStateHolder()
     var tab by rememberSaveable { mutableStateOf(Tab.FOLDERS) }
     var autoOpened by rememberSaveable { mutableStateOf(false) }
 
@@ -110,6 +112,8 @@ fun CarolaApp(vm: MainViewModel) {
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Box(Modifier.weight(1f)) {
                     val goNow = { tab = Tab.NOW }
+                    // Cada pestaña recuerda dónde estabas (posición, álbum abierto...) al cambiar de pestaña
+                    tabStates.SaveableStateProvider(tab.name) {
                     when (tab) {
                         Tab.NOW -> NowPlayingScreen(vm, onBrowse = { tab = Tab.FOLDERS })
                         Tab.SEARCH -> SearchScreen(
@@ -121,6 +125,7 @@ fun CarolaApp(vm: MainViewModel) {
                         Tab.ALBUMS -> AlbumsScreen(vm, onPlayed = goNow)
                         Tab.ARTISTS -> ArtistsScreen(vm, onPlayed = goNow)
                         Tab.SETTINGS -> SettingsScreen(vm)
+                    }
                     }
                 }
                 if (tab != Tab.NOW && pb.hasMedia) {

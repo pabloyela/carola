@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -68,6 +71,8 @@ fun AlbumsScreen(vm: MainViewModel, onPlayed: () -> Unit) {
     val albums by vm.albums.collectAsStateWithLifecycle()
     val scan by vm.scan.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    // Se recuerda aquí (fuera del "if") para no perder la posición al entrar y salir de un álbum
+    val gridState = rememberLazyGridState()
     val album = selected?.let { key -> albums.find { it.key == key } }
 
     if (album != null) {
@@ -90,7 +95,7 @@ fun AlbumsScreen(vm: MainViewModel, onPlayed: () -> Unit) {
                     }
                 }
             } else {
-                AlbumGrid(albums, onLongClick = vm::openAlbumMenu) { selected = it.key }
+                AlbumGrid(albums, gridState, onLongClick = vm::openAlbumMenu) { selected = it.key }
             }
         }
     }
@@ -102,6 +107,8 @@ fun ArtistsScreen(vm: MainViewModel, onPlayed: () -> Unit) {
     val albums by vm.albums.collectAsStateWithLifecycle()
     var selectedArtist by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedAlbum by rememberSaveable { mutableStateOf<String?>(null) }
+    val listState = rememberLazyListState()
+    val artistGrid = rememberSaveable(selectedArtist, saver = LazyGridState.Saver) { LazyGridState() }
 
     val artist = selectedArtist?.let { name -> artists.find { it.name == name } }
     val album = selectedAlbum?.let { key -> albums.find { it.key == key } }
@@ -126,7 +133,7 @@ fun ArtistsScreen(vm: MainViewModel, onPlayed: () -> Unit) {
                     }
                 }
                 HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-                AlbumGrid(artist.albums, onLongClick = vm::openAlbumMenu) { selectedAlbum = it.key }
+                AlbumGrid(artist.albums, artistGrid, onLongClick = vm::openAlbumMenu) { selectedAlbum = it.key }
             }
         }
         else -> {
@@ -136,7 +143,7 @@ fun ArtistsScreen(vm: MainViewModel, onPlayed: () -> Unit) {
                 if (artists.isEmpty()) {
                     EmptyState(Icons.Rounded.Person, "Sin artistas", "Escanea tu USB desde la pestaña Álbumes.")
                 } else {
-                    LazyColumn(contentPadding = PaddingValues(vertical = 6.dp)) {
+                    LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 6.dp)) {
                         items(artists, key = { it.name }) { a ->
                             Row(
                                 Modifier.fillMaxWidth().height(80.dp).clickable { selectedArtist = a.name }
@@ -184,8 +191,14 @@ private fun ScanProgress(scan: ScanState) {
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun AlbumGrid(albums: List<Album>, onLongClick: ((Album) -> Unit)? = null, onClick: (Album) -> Unit) {
+fun AlbumGrid(
+    albums: List<Album>,
+    state: LazyGridState = rememberLazyGridState(),
+    onLongClick: ((Album) -> Unit)? = null,
+    onClick: (Album) -> Unit,
+) {
     LazyVerticalGrid(
+        state = state,
         columns = GridCells.Adaptive(180.dp),
         contentPadding = PaddingValues(20.dp),
         horizontalArrangement = Arrangement.spacedBy(20.dp),
